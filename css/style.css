@@ -1,0 +1,737 @@
+:root {
+  --bg: #090c14;
+  --bg-viewer: radial-gradient(ellipse at 50% 40%, #151b2e 0%, #090c14 70%);
+  --panel: #10141f;
+  --card: #151a28;
+  --card-hover: #1b2132;
+  --border: #252c40;
+  --text: #e7eaf3;
+  --muted: #8b93a7;
+  --faint: #5c647a;
+  --accent: #7c9cff;
+  --state: #ffb547;
+  --radius: 12px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7c9cff, #c084fc);
+  color: #0b0e17;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.brand h1 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.brand p {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.source-link:hover {
+  background: var(--card-hover);
+  border-color: #3a4360;
+}
+
+/* ---------- Layout ---------- */
+
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+.viewer {
+  position: relative;
+  min-height: 0;
+  background: var(--bg-viewer);
+  overflow: hidden;
+}
+
+.sphere-canvas {
+  position: absolute;
+  inset: 0;
+  /* CSS2DRenderer gives each label a z-index; this keeps them below the overlays. */
+  z-index: 0;
+}
+
+.sphere-canvas canvas {
+  display: block;
+  cursor: grab;
+}
+
+.sphere-canvas canvas:active {
+  cursor: grabbing;
+}
+
+.label-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.panel {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+}
+
+/* ---------- 3D labels ---------- */
+
+.axis-label {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label-color);
+  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
+  white-space: nowrap;
+}
+
+.axis-label.muted {
+  opacity: 0.6;
+  font-size: 13px;
+}
+
+.axis-label .axis-name {
+  font-family: var(--font);
+  font-style: italic;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.axis-label.psi-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Nudge |ψ⟩ up and right of the arrow tip so it doesn't sit on top of the axis labels. */
+.axis-label.psi-label .ket {
+  position: relative;
+  left: 16px;
+  top: -10px;
+}
+
+/* ---------- Viewer overlays ---------- */
+
+.state-overlay {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  /* Stay left of center, where the |0⟩ label sits. */
+  max-width: min(380px, calc(50% - 48px));
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgb(16 20 31 / 0.8);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.overlay-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ket-line {
+  font-family: var(--mono);
+  font-size: 18px;
+  margin-top: 2px;
+}
+
+.ket-line .psi {
+  color: var(--state);
+}
+
+.ket-note {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 4px;
+}
+
+.ket-note:empty {
+  display: none;
+}
+
+.viewer-footer {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.viewer-footer > * {
+  pointer-events: auto;
+}
+
+.hint {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.card h2 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-sub {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-hover);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: #3a4360;
+  background: #222941;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn.small {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.btn.ghost {
+  background: rgb(16 20 31 / 0.7);
+}
+
+.btn-row {
+  display: flex;
+  gap: 6px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Gates ---------- */
+
+.gate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--gate-color) 40%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gate-color) 10%, var(--card));
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s, border-color 0.15s;
+}
+
+.gate:hover {
+  background: color-mix(in srgb, var(--gate-color) 20%, var(--card));
+  border-color: var(--gate-color);
+}
+
+.gate:active {
+  transform: scale(0.96);
+}
+
+.gate.flash {
+  animation: flash 0.4s ease-out;
+}
+
+@keyframes flash {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gate-color) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+.gate-symbol {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--gate-color);
+}
+
+.gate-name {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.gate-info {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.info-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.info-symbol {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gate-color) 20%, transparent);
+  color: var(--gate-color);
+  font-family: var(--mono);
+  font-weight: 500;
+}
+
+.info-name {
+  font-weight: 600;
+}
+
+.info-body {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.matrix {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 2px 14px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Square brackets around the matrix */
+.matrix::before,
+.matrix::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  border: 1.5px solid var(--muted);
+}
+
+.matrix::before {
+  left: 0;
+  border-right: none;
+}
+
+.matrix::after {
+  right: 0;
+  border-left: none;
+}
+
+.info-text {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.info-text p + p {
+  margin-top: 4px;
+}
+
+.info-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- Circuit ---------- */
+
+.circuit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scrollbar-width: thin;
+}
+
+.wire-start {
+  flex: none;
+  font-family: var(--mono);
+  color: var(--state);
+}
+
+.wire {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+/* The horizontal qubit wire */
+.wire::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: var(--faint);
+  z-index: 0;
+}
+
+.wire-gate {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--gate-color);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gate-color) 15%, var(--card));
+  color: var(--gate-color);
+  font-family: var(--mono);
+  font-weight: 500;
+}
+
+.wire-gate.latest {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gate-color) 25%, transparent);
+}
+
+.wire-empty {
+  position: relative;
+  z-index: 1;
+  padding: 0 8px;
+  background: var(--card);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* ---------- Readout ---------- */
+
+.readout {
+  margin: 0 0 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.readout > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.readout dt {
+  color: var(--muted);
+}
+
+.readout dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  text-align: right;
+}
+
+.readout sup {
+  font-size: 0.75em;
+}
+
+.probs {
+  display: grid;
+  gap: 8px;
+}
+
+.prob {
+  display: grid;
+  grid-template-columns: 56px 1fr 52px;
+  align-items: center;
+  gap: 10px;
+}
+
+.prob-label {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #0c1019;
+  overflow: hidden;
+}
+
+.bar .fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #60a5fa, #7c9cff);
+  transition: width 0.3s ease;
+}
+
+.prob-value {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  text-align: right;
+}
+
+/* ---------- Initial state ---------- */
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.preset {
+  padding: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-hover);
+  font-family: var(--mono);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.preset:hover {
+  border-color: #3a4360;
+}
+
+.preset.active {
+  border-color: var(--state);
+  background: color-mix(in srgb, var(--state) 12%, var(--card));
+  color: var(--state);
+}
+
+.sliders {
+  display: grid;
+  gap: 8px;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 18px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+}
+
+.slider output {
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--state);
+}
+
+.noscript {
+  padding: 24px;
+  text-align: center;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+  body {
+    height: auto;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Stack the state card above the sphere so it can't cover the axis labels. */
+  .viewer {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .state-overlay {
+    order: -1;
+    position: static;
+    max-width: none;
+    margin: 12px 16px 0;
+  }
+
+  .sphere-canvas {
+    position: relative;
+    height: min(58vh, 480px);
+    min-height: 320px;
+  }
+
+  .panel {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    overflow: visible;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 10px 16px;
+  }
+
+  .brand p {
+    display: none;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  .ket-line {
+    font-size: 15px;
+  }
+
+  .preset-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .info-body {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hint {
+    display: none;
+  }
+}

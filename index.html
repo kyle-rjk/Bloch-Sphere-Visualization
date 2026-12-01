@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bloch Sphere Visualizer</title>
+    <meta
+      name="description"
+      content="Interactive 3D Bloch sphere. Apply H, X, Y and Z gates to a qubit and watch its state rotate."
+    />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>ψ</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">ψ</span>
+        <div>
+          <h1>Bloch Sphere Visualizer</h1>
+          <p>Single-qubit states and gates in 3D</p>
+        </div>
+      </div>
+      <a class="source-link" href="https://github.com/kyle-rjk/Bloch-Sphere-Visualization" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+          />
+        </svg>
+        Source
+      </a>
+    </header>
+
+    <main class="layout">
+      <section class="viewer" aria-label="3D Bloch sphere">
+        <div id="sphere" class="sphere-canvas"></div>
+
+        <div class="state-overlay" aria-live="polite">
+          <div class="overlay-label">Current state</div>
+          <div class="ket-line"><span class="psi">|ψ⟩</span> = <span id="ket"></span></div>
+          <div id="ket-note" class="ket-note"></div>
+        </div>
+
+        <div class="viewer-footer">
+          <span class="hint">Drag to rotate · Scroll to zoom</span>
+          <button id="reset-view" class="btn ghost small" type="button">Reset view</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <section class="card">
+          <div class="card-head">
+            <h2>Gates</h2>
+            <span class="card-sub">Keys: H X Y Z</span>
+          </div>
+          <div class="gate-grid">
+            <button class="gate" data-gate="H" type="button"><span class="gate-symbol">H</span><span class="gate-name">Hadamard</span></button>
+            <button class="gate" data-gate="X" type="button"><span class="gate-symbol">X</span><span class="gate-name">Pauli-X</span></button>
+            <button class="gate" data-gate="Y" type="button"><span class="gate-symbol">Y</span><span class="gate-name">Pauli-Y</span></button>
+            <button class="gate" data-gate="Z" type="button"><span class="gate-symbol">Z</span><span class="gate-name">Pauli-Z</span></button>
+          </div>
+          <div id="gate-info" class="gate-info"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Circuit</h2>
+            <div class="btn-row">
+              <button id="copy-link" class="btn small" type="button" title="Copy a link to this circuit">Copy link</button>
+              <button id="undo" class="btn small" type="button" title="Undo (Backspace)">Undo</button>
+              <button id="reset" class="btn small" type="button" title="Reset (R)">Reset</button>
+            </div>
+          </div>
+          <div id="circuit" class="circuit" aria-label="Applied gates"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>State</h2></div>
+          <dl class="readout">
+            <div><dt>Polar angle θ</dt><dd id="theta"></dd></div>
+            <div><dt>Azimuth φ</dt><dd id="phi"></dd></div>
+            <div><dt>Bloch vector (x, y, z)</dt><dd id="vector"></dd></div>
+            <div><dt>Global phase</dt><dd id="gphase"></dd></div>
+          </dl>
+          <div class="probs">
+            <div class="prob">
+              <span class="prob-label">P(|0⟩)</span>
+              <span class="bar"><span id="p0-bar" class="fill"></span></span>
+              <span id="p0" class="prob-value"></span>
+            </div>
+            <div class="prob">
+              <span class="prob-label">P(|1⟩)</span>
+              <span class="bar"><span id="p1-bar" class="fill"></span></span>
+              <span id="p1" class="prob-value"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Initial state |ψ₀⟩</h2>
+            <span class="card-sub">Resets the circuit</span>
+          </div>
+          <div id="presets" class="preset-grid"></div>
+          <div class="sliders">
+            <label class="slider">
+              <span>θ</span>
+              <input id="theta-slider" type="range" min="0" max="180" step="1" value="0" />
+              <output id="theta-out">0°</output>
+            </label>
+            <label class="slider">
+              <span>φ</span>
+              <input id="phi-slider" type="range" min="0" max="359" step="1" value="0" />
+              <output id="phi-out">0°</output>
+            </label>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <noscript><p class="noscript">This visualizer needs JavaScript and WebGL.</p></noscript>
+  </body>
+</html>
